@@ -1,16 +1,27 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
 const dir = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, dir), 'utf8');
 const write = (p, s) => writeFileSync(new URL(p, dir), s);
 const origin = 'https://xn--o39ao70bljdnqj.com';
 const context = { window: {} };
-vm.runInNewContext(read('js/news-data.js'), context, { timeout: 100 });
+const data = read('js/news-data.js');
+vm.runInNewContext(data, context, { timeout: 100 });
+const dataVersion = createHash('sha256').update(data).digest('hex').slice(0, 12);
 const reports = Object.entries(context.window.NEWS_REPORTS);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const json = value => JSON.stringify(value).replace(/</g, '\\u003c');
 const route = id => '/report-' + id;
-const body = report => report.body.map(([title, content]) => '<h3>'+esc(title)+'</h3>'+(Array.isArray(content)?'<ul class="report-list">'+content.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>':'<p>'+esc(content)+'</p>')).join('\n');
+const sources = report => {
+  if (!Array.isArray(report.sources) || !report.sources.length) return '';
+  return '<h3>참고 자료</h3><ul class="report-list">'+report.sources.map(source => {
+    const url = new URL(source.url);
+    if (url.protocol !== 'https:' || url.username || url.password) throw Error('Unsafe source URL');
+    return '<li><a href="'+esc(url.href)+'" rel="noopener noreferrer" target="_blank">'+esc(source.label)+'</a> · 확인일 '+esc(source.checked)+'</li>';
+  }).join('')+'</ul>';
+};
+const body = report => report.body.map(([title, content]) => '<h3>'+esc(title)+'</h3>'+(Array.isArray(content)?'<ul class="report-list">'+content.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ul>':'<p>'+esc(content)+'</p>')).join('\n')+sources(report);
 const template = read('news-detail.html');
 for (const [id, report] of reports) {
   if (!/^[a-z0-9-]+$/.test(id)) throw Error('Invalid report id');
@@ -42,7 +53,7 @@ for (const [id, report] of reports) {
   write('report-'+id+'.html', page);
 }
 const cards = reports.map(([id,r])=>'<a class="card news-card" data-category="'+esc(r.category)+'" href="'+route(id)+'"><img class="news-thumb" src="'+esc(r.image)+'" alt="'+esc(r.title)+'" loading="lazy"><div class="news-body"><span class="badge">'+esc(r.category)+'</span><h3>'+esc(r.title)+'</h3><p>'+esc(r.subtitle)+'</p><div class="news-meta">'+esc(r.date)+' · 조회 '+esc(r.views||0)+'</div><span class="read-more">상세 리포트 보기</span></div></a>').join('\n');
-write('news.html',read('news.html').replace(/(<div class="news-grid" data-news-grid>)[\s\S]*?(<\/div><p class="empty-news")/,'$1'+cards+'$2'));
+write('news.html',read('news.html').replace(/js\/news-data\.js(?:\?[^"']*)?/g,'js/news-data.js?v='+dataVersion).replace(/(<div class="news-grid" data-news-grid>)[\s\S]*?(<\/div><p class="empty-news")/,(_, start, end)=>start+cards+end));
 const paths = ['/','/properties','/property-submit','/consulting','/investment','/news','/faq','/contact','/cheonan-store-rent','/cheonan-store-sale','/dujeong-dong-store','/buldang-dong-store','/sinbu-dong-store','/cheonan-startup-consulting','/cheonan-market-analysis'];
 write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+paths.map(path=>'  <url><loc>'+origin+path+'</loc></url>').concat(reports.map(([id])=>'  <url><loc>'+origin+route(id)+'</loc></url>')).join('\n')+'\n</urlset>\n');
 const ordered = [...reports].sort((a,b)=>b[1].date.localeCompare(a[1].date));
