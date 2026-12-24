@@ -24,7 +24,7 @@
   if (grid && reports.length) {
     grid.innerHTML = reports.map(([id, item]) => `
       <a class="card news-card" data-category="${escapeHTML(item.category)}" href="${Object.prototype.hasOwnProperty.call(adminReports, id) ? `news-detail.html?id=${encodeURIComponent(id)}` : `/report-${encodeURIComponent(id)}`}">
-        <img class="news-thumb" src="${escapeHTML(item.image)}" alt="${escapeHTML(item.title)}">
+        <img class="news-thumb" src="${escapeHTML(item.image)}" alt="${escapeHTML(item.imageAlt || item.title)}">
         <div class="news-body">
           <span class="badge">${escapeHTML(item.category)}</span>
           <h3>${escapeHTML(item.title)}</h3>

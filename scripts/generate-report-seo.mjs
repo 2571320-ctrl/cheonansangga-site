@@ -9,6 +9,7 @@ const context = { window: {} };
 const data = read('js/news-data.js');
 vm.runInNewContext(data, context, { timeout: 100 });
 const dataVersion = createHash('sha256').update(data).digest('hex').slice(0, 12);
+const newsVersion = createHash('sha256').update(read('js/news.js')).digest('hex').slice(0, 12);
 const reports = Object.entries(context.window.NEWS_REPORTS);
 const esc = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const json = value => JSON.stringify(value).replace(/</g, '\\u003c');
@@ -43,7 +44,7 @@ for (const [id, report] of reports) {
     .replace(/<meta name="twitter:description"[^>]*>/, '<meta name="twitter:description" content="'+esc(description)+'">')
     .replace(/<meta name="twitter:image"[^>]*>/, '<meta name="twitter:image" content="'+esc(image)+'">')
     .replace(/<script src="js\/news-data\.js[^"]*"><\/script>\s*<script>[\s\S]*?<\/script>/, '')
-    .replace('<img data-report-image src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=1200&q=80" alt="상권 분석 상담">','<img data-report-image src="'+esc(report.image)+'" alt="'+esc(report.title)+'" loading="lazy">')
+    .replace('<img data-report-image src="https://images.unsplash.com/photo-1517245386807-bb43f82c33c4?w=1200&q=80" alt="상권 분석 상담">','<img data-report-image src="'+esc(report.image)+'" alt="'+esc(report.imageAlt||report.title)+'" loading="lazy">'+(report.imageCaption?'<p class="image-caption" style="font-size:0.8rem;color:#64748b;margin-top:0.4rem;">'+esc(report.imageCaption)+'</p>':''))
     .replace('<div data-report-body></div>', '<div data-report-body>'+body(report)+'</div>');
   for (const [key,value] of Object.entries({'report-title':report.title,'report-subtitle':report.subtitle,'report-category':report.category,'report-point':report.point,'report-badge':report.category,'report-heading':report.heading,'report-lead':report.lead,'side-category':report.category,'side-area':report.area,'side-check':report.check,'side-date':report.date})) {
     page = page.replace(new RegExp('(data-'+key+'>)[^<]*'), (_,prefix)=>prefix+esc(value));
@@ -52,8 +53,8 @@ for (const [id, report] of reports) {
   page = page.replace('</head>', '<script type="application/ld+json">'+json(schema)+'</script>\n</head>');
   write('report-'+id+'.html', page);
 }
-const cards = reports.map(([id,r])=>'<a class="card news-card" data-category="'+esc(r.category)+'" href="'+route(id)+'"><img class="news-thumb" src="'+esc(r.image)+'" alt="'+esc(r.title)+'" loading="lazy"><div class="news-body"><span class="badge">'+esc(r.category)+'</span><h3>'+esc(r.title)+'</h3><p>'+esc(r.subtitle)+'</p><div class="news-meta">'+esc(r.date)+' · 조회 '+esc(r.views||0)+'</div><span class="read-more">상세 리포트 보기</span></div></a>').join('\n');
-write('news.html',read('news.html').replace(/js\/news-data\.js(?:\?[^"']*)?/g,'js/news-data.js?v='+dataVersion).replace(/(<div class="news-grid" data-news-grid>)[\s\S]*?(<\/div><p class="empty-news")/,(_, start, end)=>start+cards+end));
+const cards = reports.map(([id,r])=>'<a class="card news-card" data-category="'+esc(r.category)+'" href="'+route(id)+'"><img class="news-thumb" src="'+esc(r.image)+'" alt="'+esc(r.imageAlt||r.title)+'" loading="lazy"><div class="news-body"><span class="badge">'+esc(r.category)+'</span><h3>'+esc(r.title)+'</h3><p>'+esc(r.subtitle)+'</p><div class="news-meta">'+esc(r.date)+' · 조회 '+esc(r.views||0)+'</div><span class="read-more">상세 리포트 보기</span></div></a>').join('\n');
+write('news.html',read('news.html').replace(/js\/news-data\.js(?:\?[^"']*)?/g,'js/news-data.js?v='+dataVersion).replace(/js\/news\.js(?:\?[^"']*)?/g,'js/news.js?v='+newsVersion).replace(/(<div class="news-grid" data-news-grid>)[\s\S]*?(<\/div><p class="empty-news")/,(_, start, end)=>start+cards+end));
 const paths = ['/','/properties','/property-submit','/consulting','/investment','/news','/faq','/contact','/cheonan-store-rent','/cheonan-store-sale','/dujeong-dong-store','/buldang-dong-store','/sinbu-dong-store','/cheonan-startup-consulting','/cheonan-market-analysis'];
 write('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+paths.map(path=>'  <url><loc>'+origin+path+'</loc></url>').concat(reports.map(([id])=>'  <url><loc>'+origin+route(id)+'</loc></url>')).join('\n')+'\n</urlset>\n');
 const ordered = [...reports].sort((a,b)=>b[1].date.localeCompare(a[1].date));

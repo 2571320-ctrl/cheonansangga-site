@@ -8,7 +8,7 @@ const fail = msg => { throw new Error(msg); };
 const validDate = x => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x)
   && Number.isFinite(Date.parse(x)) && new Date(x).toISOString().slice(0,10) === x;
 const now = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-const fields = ['title','subtitle','category','point','heading','lead','area','check','date','body','sources'];
+const fields = ['title','subtitle','category','point','heading','lead','area','check','date','body','sources','image','imageAlt'];
 const record = JSON.parse(readFileSync(process.argv[2] ?? 0,'utf8'));
 if (!record || typeof record !== 'object' || Array.isArray(record) || Object.keys(record).some(k=>!['id',...fields].includes(k))) fail('Unknown or invalid record fields');
 const {id,...r}=record;
@@ -36,9 +36,14 @@ const normalize=v=>v.normalize('NFKC').replace(/\s|[^\p{L}\p{N}]/gu,'').toLowerC
 const existing=context.window.NEWS_REPORTS;
 if(Object.hasOwn(existing,id)||existsSync(new URL('report-'+id+'.html',root))||Object.values(existing).some(x=>normalize(x.title)===normalize(r.title)))fail('Duplicate article');
 if(!original.startsWith('window.NEWS_REPORTS = {'))fail('Unexpected existing data format');
-const image=existing['market-dujeong-2026']?.image;
-if(typeof image!=='string'||!/^images\/[a-zA-Z0-9_./-]+$/.test(image)||image.includes('..'))fail('Missing existing approved image');
-const article={...r,image,views:0};
+const image = r.image;
+if (image !== 'images/reports/'+id+'.webp' || Object.values(existing).some(x=>x.image===image)) fail('Unique report-specific image required');
+if (!txt(r.imageAlt,10,180)) fail('Descriptive image alt required');
+const imageFile=new URL(image,root);
+if (!existsSync(imageFile)) fail('Missing new report image');
+const bytes=readFileSync(imageFile);
+if(bytes.length<20 || bytes.length>500000 || bytes.toString('ascii',0,4)!=='RIFF' || bytes.toString('ascii',8,12)!=='WEBP') fail('Expected valid lightweight WebP image');
+const article={...r,imageCaption:'AI로 생성한 설명용 이미지입니다. 실제 상권이나 특정 점포의 사진이 아닙니다.',views:0};
 const next=original.replace('window.NEWS_REPORTS = {','window.NEWS_REPORTS = {\n  '+JSON.stringify(id)+': '+JSON.stringify(article,null,2)+',');
 writeFileSync(data,next);
 const result=spawnSync(process.execPath,[new URL('scripts/generate-report-seo.mjs',root).pathname],{stdio:'inherit'});
