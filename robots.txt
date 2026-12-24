@@ -1,5 +1,10 @@
 User-agent: *
+Disallow: /admin/
+Disallow: /api/test-
+Disallow: /api/telegram-chat-id
+Disallow: /api/munjanara-sms
+Disallow: /api/aligo-sms
+Disallow: /api/telegram
 Allow: /
 
 Sitemap: https://xn--o39ao70bljdnqj.com/sitemap.xml
-RSS: https://xn--o39ao70bljdnqj.com/rss.xml
