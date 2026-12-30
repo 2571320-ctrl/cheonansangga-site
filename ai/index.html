@@ -40,6 +40,14 @@ a:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .v button::before{content:"";position:absolute;left:15px;top:14px;width:14px;height:16px;border:solid #fff;border-width:0 5px;box-sizing:border-box}
 .v.off button::before{left:17px;border-width:8px 0 8px 14px;border-color:transparent transparent transparent #fff;height:16px}
 .v button:focus-visible{outline:4px solid #fff}
+.cover{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:24px;border:0;color:#fff;font-family:'Noto Sans KR',sans-serif;text-align:center;cursor:pointer;background:linear-gradient(#0007,#000b),#000 url('hero.jpg') center/cover no-repeat;overflow:auto}
+.cover:focus{outline:0}.cover[open]{display:flex;flex-direction:column}.cover>div{margin:auto;display:flex;flex-direction:column;align-items:center;gap:22px}
+.cover::backdrop{background:#0d0d0d}html:has(.cover[open]){overflow:hidden}
+.cover h2{margin:0;font-size:clamp(40px,10vw,68px);line-height:1.2;font-weight:900;letter-spacing:-.03em}
+.cover p{font-size:20px;font-weight:700;color:#ffb04a}
+.cover button{font:900 22px 'Noto Sans KR',sans-serif;min-height:64px;margin-top:14px;padding:0 36px;border:0;border-radius:12px;background:#ff8a1f;color:#0d0d0d;cursor:pointer}
+.cover .quiet{min-height:48px;margin:0;padding:0 16px;background:none;color:#ddd;font-size:17px;font-weight:500;text-decoration:underline;text-underline-offset:4px}
+.cover button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .bgm{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9;display:flex;align-items:center;gap:10px;min-height:48px;padding:0 18px 0 16px;border:2px solid #ff8a1f;border-radius:24px;background:#0d0d0de6;color:#fff;font:700 16px 'Noto Sans KR',sans-serif;cursor:pointer}
 .bgm:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .bgm i{display:flex;align-items:flex-end;gap:3px;height:16px}.bgm i b{width:4px;height:5px;background:#ff9f3f}
@@ -256,21 +264,29 @@ a:focus-visible{outline:4px solid #fff;outline-offset:3px}
 </div>
 
 <button class="bgm" type="button"><i aria-hidden="true"><b></b><b></b><b></b></i><span>터치하면 음악 시작</span></button>
+<dialog class="cover" tabindex="-1" autofocus aria-label="강의 안내 열기"><div>
+<p>2027.3.9.(화) 10:00, 강사 김현식</p>
+<h2>AI로 딸깍!<br>부동산 중개 마케팅</h2>
+<button type="button">강의 안내 보기</button>
+<button class="quiet" type="button">음악 없이 보기</button>
+</div></dialog>
 <audio id="bgm" src="bgm.mp3" loop preload="auto"></audio>
 
 <script>
 {
-// 배경음악: 열자마자 재생을 시도하고, 브라우저가 막으면 첫 터치·클릭·키 입력 때 바로 시작
+// 배경음악: 열자마자 재생을 시도하고, 브라우저가 막으면 첫 화면을 띄워 누르는 순간 음악과 함께 연다
 const au=document.getElementById('bgm'),mb=document.querySelector('.bgm'),ev=['pointerup','touchend','click','keydown'];let wait=true,away=false;
 au.volume=.6;
 const show=()=>{mb.classList.toggle('on',!au.paused);mb.lastElementChild.textContent=!au.paused?'음악 끄기':wait?'터치하면 음악 시작':'음악 켜기'};
 const done=()=>{wait=false;for(const n of ev)document.removeEventListener(n,first,true)};
 const start=()=>au.play().catch(()=>{});
-const first=e=>{if(!e.target.closest?.('.bgm'))start()};
+const first=e=>{if(!e.target.closest?.('.bgm,.quiet'))start()};
 au.addEventListener('play',()=>{done();show()});au.addEventListener('pause',show);
 mb.addEventListener('click',()=>{done();au.paused?start():au.pause()});
 for(const n of ev)document.addEventListener(n,first,true);
-show();start();
+const cover=document.querySelector('.cover');
+cover.addEventListener('click',e=>{if(e.target.closest('.quiet')){done();show()}else start();cover.close()});
+show();au.play().catch(e=>{if(e.name==='NotAllowedError'&&wait)cover.showModal()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden){away=!au.paused;au.pause()}else if(away){away=false;start()}});
 }
 {
