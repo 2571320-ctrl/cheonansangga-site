@@ -40,8 +40,13 @@ a:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .v button::before{content:"";position:absolute;left:15px;top:14px;width:14px;height:16px;border:solid #fff;border-width:0 5px;box-sizing:border-box}
 .v.off button::before{left:17px;border-width:8px 0 8px 14px;border-color:transparent transparent transparent #fff;height:16px}
 .v button:focus-visible{outline:4px solid #fff}
+.bgm{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:9;display:flex;align-items:center;gap:10px;min-height:48px;padding:0 18px 0 16px;border:2px solid #ff8a1f;border-radius:24px;background:#0d0d0de6;color:#fff;font:700 16px 'Noto Sans KR',sans-serif;cursor:pointer}
+.bgm:focus-visible{outline:4px solid #fff;outline-offset:3px}
+.bgm i{display:flex;align-items:flex-end;gap:3px;height:16px}.bgm i b{width:4px;height:5px;background:#ff9f3f}
+.bgm.on i b{height:16px;transform-origin:bottom;animation:eq .8s ease-in-out infinite alternate}.bgm.on i b:nth-child(2){animation-delay:-.5s}.bgm.on i b:nth-child(3){animation-delay:-.25s}
+@keyframes eq{from{transform:scaleY(.3)}}
 @media(max-width:640px){.top{min-height:810px;justify-content:flex-start!important;background:linear-gradient(#000c,#0006 45%,#0000),#000 url('hero.jpg') 80% center/cover no-repeat!important}.top .me{height:52%;right:50%;transform:translateX(50%)}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.neon,.strip>div{animation:none}.strip{overflow-x:auto}}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.neon,.strip>div,.bgm.on i b{animation:none}.strip{overflow-x:auto}}
 </style>
 </head>
 <body>
@@ -250,7 +255,24 @@ a:focus-visible{outline:4px solid #fff;outline-offset:3px}
 </div>
 </div>
 
+<button class="bgm" type="button"><i aria-hidden="true"><b></b><b></b><b></b></i><span>음악 켜기</span></button>
+<audio id="bgm" src="bgm.mp3" loop preload="none"></audio>
+
 <script>
+{
+// 배경음악: 브라우저가 소리 자동재생을 막으므로 첫 터치·클릭 때 시작, 끄면 그 선택을 기억
+const au=document.getElementById('bgm'),mb=document.querySelector('.bgm');let off=false,away=false;
+try{off=localStorage.getItem('bgm')==='off'}catch{}
+au.volume=.6;
+const show=()=>{mb.classList.toggle('on',!au.paused);mb.lastElementChild.textContent=au.paused?'음악 켜기':'음악 끄기'};
+au.addEventListener('play',show);au.addEventListener('pause',show);
+const start=()=>au.play().catch(()=>{});
+mb.addEventListener('click',()=>{off=!au.paused;try{localStorage.setItem('bgm',off?'off':'on')}catch{}off?au.pause():start()});
+const first=e=>{if(e.target.closest('.bgm')){document.removeEventListener('click',first);return}
+if(e.target.closest('a:not([href^="#"])'))return;document.removeEventListener('click',first);if(!off)start()};
+document.addEventListener('click',first);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){away=!au.paused;au.pause()}else if(away){away=false;start()}});
+}
 {
 const left=Math.round((Date.UTC(2027,2,9)-Date.parse(new Date(Date.now()+324e5).toISOString().slice(0,10)))/864e5),dd=document.getElementById('dday');
 dd.textContent=left>0?'D-'+left:left===0?'오늘입니다':'마감되었습니다';
