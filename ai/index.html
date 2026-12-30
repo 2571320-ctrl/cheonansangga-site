@@ -255,22 +255,22 @@ a:focus-visible{outline:4px solid #fff;outline-offset:3px}
 </div>
 </div>
 
-<button class="bgm" type="button"><i aria-hidden="true"><b></b><b></b><b></b></i><span>음악 켜기</span></button>
-<audio id="bgm" src="bgm.mp3" loop preload="none"></audio>
+<button class="bgm" type="button"><i aria-hidden="true"><b></b><b></b><b></b></i><span>터치하면 음악 시작</span></button>
+<audio id="bgm" src="bgm.mp3" loop preload="auto"></audio>
 
 <script>
 {
-// 배경음악: 브라우저가 소리 자동재생을 막으므로 첫 터치·클릭 때 시작, 끄면 그 선택을 기억
-const au=document.getElementById('bgm'),mb=document.querySelector('.bgm');let off=false,away=false;
-try{off=localStorage.getItem('bgm')==='off'}catch{}
+// 배경음악: 열자마자 재생을 시도하고, 브라우저가 막으면 첫 터치·클릭·키 입력 때 바로 시작
+const au=document.getElementById('bgm'),mb=document.querySelector('.bgm'),ev=['pointerup','touchend','click','keydown'];let wait=true,away=false;
 au.volume=.6;
-const show=()=>{mb.classList.toggle('on',!au.paused);mb.lastElementChild.textContent=au.paused?'음악 켜기':'음악 끄기'};
-au.addEventListener('play',show);au.addEventListener('pause',show);
+const show=()=>{mb.classList.toggle('on',!au.paused);mb.lastElementChild.textContent=!au.paused?'음악 끄기':wait?'터치하면 음악 시작':'음악 켜기'};
+const done=()=>{wait=false;for(const n of ev)document.removeEventListener(n,first,true)};
 const start=()=>au.play().catch(()=>{});
-mb.addEventListener('click',()=>{off=!au.paused;try{localStorage.setItem('bgm',off?'off':'on')}catch{}off?au.pause():start()});
-const first=e=>{if(e.target.closest('.bgm')){document.removeEventListener('click',first);return}
-if(e.target.closest('a:not([href^="#"])'))return;document.removeEventListener('click',first);if(!off)start()};
-document.addEventListener('click',first);
+const first=e=>{if(!e.target.closest?.('.bgm'))start()};
+au.addEventListener('play',()=>{done();show()});au.addEventListener('pause',show);
+mb.addEventListener('click',()=>{done();au.paused?start():au.pause()});
+for(const n of ev)document.addEventListener(n,first,true);
+show();start();
 document.addEventListener('visibilitychange',()=>{if(document.hidden){away=!au.paused;au.pause()}else if(away){away=false;start()}});
 }
 {
