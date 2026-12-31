@@ -52,3 +52,10 @@ These concerns are outside this property-sync change.
 - Recovery fix preserves local rows when KV is empty, reads legacy Cache API through an explicit recovery query, merges browser backup and server records, and refuses empty recovery writes.
 - Browser backup contents and legacy cache availability remain unverified; do not claim recovery complete.
 
+
+## SEO/GEO review branch — 2026-12-31
+
+- Proposed scope: index.html, news.html, consulting.html copy, titles, descriptions, social metadata and contextual internal links only; existing report cards, navigation, scripts, forms, canonical URLs, CSS, listing/customer data and deployment settings remain unchanged.
+- Nationwide editorial audience is distinguished from the local Cheonan/Asan brokerage and consulting service area. No keyword stuffing, fake search volume or ranking guarantees.
+- Isolated snapshot validation passed: tests/property-sync.mjs, tests/report-automation.mjs, node --check scripts/append-report.mjs and scripts/generate-report-seo.mjs. Production/visual checks not performed.
+- Review branch only. Main merge and live deployment require separate explicit approval; compare against current main again and retest before release. The existing report autopublishing permission remains limited to its six artifacts.
