@@ -59,3 +59,8 @@ These concerns are outside this property-sync change.
 - Nationwide editorial audience is distinguished from the local Cheonan/Asan brokerage and consulting service area. No keyword stuffing, fake search volume or ranking guarantees.
 - Isolated snapshot validation passed: tests/property-sync.mjs, tests/report-automation.mjs, node --check scripts/append-report.mjs and scripts/generate-report-seo.mjs. Production/visual checks not performed.
 - Review branch only. Main merge and live deployment require separate explicit approval; compare against current main again and retest before release. The existing report autopublishing permission remains limited to its six artifacts.
+
+## SEO/GEO release authorization — 2026-12-31
+
+- User explicitly approved release of the reviewed three-page SEO/GEO changes. Re-tested the same branch snapshot (property-sync, report-automation, and both generator syntax checks): PASS. No scripts, listing/customer data, settings or infrastructure changes.
+- Production deployment will be requested by a non-forced fast-forward of main after verifying the expected SHA. Live-page verification is a separate post-release step.
